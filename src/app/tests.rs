@@ -1133,6 +1133,97 @@ async fn test_request_redact_email_before_forwarding() {
 }
 
 #[tokio::test]
+async fn test_request_redact_json_preserves_valid_json_after_escapes() {
+    let mock_server = MockServer::start().await;
+
+    Mock::given(method("POST"))
+        .and(path("/v1/chat/completions"))
+        .and(header("authorization", "Bearer sk-real-1"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({"id": "chatcmpl-ok"})),
+        )
+        .mount(&mock_server)
+        .await;
+
+    let app = make_app_with_redact(&mock_server.uri());
+    let body = serde_json::json!({
+        "model": "gpt-4",
+        "messages": [
+            {
+                "role": "user",
+                "content": "Line 1\nuser@example.com\tother@example.com"
+            },
+            {
+                "role": "assistant",
+                "content": "ok",
+                "reasoning_content": "Thinking:\nfirst@example.com\n\"second@example.com\""
+            }
+        ]
+    });
+    let req = Request::builder()
+        .method("POST")
+        .uri("/v1/chat/completions")
+        .header("authorization", "Bearer vk-test-1")
+        .header("content-type", "application/json")
+        .body(Body::from(serde_json::to_vec(&body).unwrap()))
+        .unwrap();
+
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let received = mock_server.received_requests().await.unwrap();
+    assert_eq!(received.len(), 1);
+    let forwarded: serde_json::Value = serde_json::from_slice(&received[0].body)
+        .expect("forwarded request body must be valid JSON after DLP redaction");
+    assert_eq!(
+        forwarded["messages"][0]["content"],
+        "Line 1\n[REDACTED:email]\t[REDACTED:email]"
+    );
+    assert_eq!(
+        forwarded["messages"][1]["reasoning_content"],
+        "Thinking:\n[REDACTED:email]\n\"[REDACTED:email]\""
+    );
+}
+
+#[tokio::test]
+async fn test_response_dlp_redacts_json_after_escape_stays_valid_json() {
+    let mock_server = MockServer::start().await;
+
+    Mock::given(method("POST"))
+        .and(path("/v1/chat/completions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "choices": [{
+                "message": {
+                    "content": "Contact:\nuser@example.com\nSSN:\t123-45-6789"
+                }
+            }]
+        })))
+        .mount(&mock_server)
+        .await;
+
+    let app = make_app_with_redact(&mock_server.uri());
+    let body = r#"{"model":"gpt-4","messages":[{"role":"user","content":"Hi"}]}"#;
+    let req = Request::builder()
+        .method("POST")
+        .uri("/v1/chat/completions")
+        .header("authorization", "Bearer vk-test-1")
+        .header("content-type", "application/json")
+        .body(Body::from(body))
+        .unwrap();
+
+    let resp = app.oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+
+    let resp_body = resp.into_body().collect().await.unwrap().to_bytes();
+    let parsed: serde_json::Value = serde_json::from_slice(&resp_body)
+        .expect("redacted JSON response body must remain valid JSON");
+    assert_eq!(
+        parsed["choices"][0]["message"]["content"],
+        "Contact:\n[REDACTED:email]\nSSN:\t[REDACTED:ssn]"
+    );
+}
+
+#[tokio::test]
 async fn test_request_block_ssn_still_works() {
     let mock_server = MockServer::start().await;
     let app = make_app_with_redact(&mock_server.uri());
