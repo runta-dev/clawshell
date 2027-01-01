@@ -1,6 +1,6 @@
 {
   "name": "@clawshell/clawshell",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "The essential safety harness for OpenClaw's PII & API data",
   "license": "Apache-2.0",
   "repository": {
@@ -12,9 +12,9 @@
     "clawshell": "bin/clawshell.js"
   },
   "optionalDependencies": {
-    "@clawshell/clawshell-darwin-arm64": "0.2.1",
-    "@clawshell/clawshell-linux-arm64": "0.2.1",
-    "@clawshell/clawshell-linux-x64": "0.2.1"
+    "@clawshell/clawshell-darwin-arm64": "0.2.2",
+    "@clawshell/clawshell-linux-arm64": "0.2.2",
+    "@clawshell/clawshell-linux-x64": "0.2.2"
   },
   "engines": {
     "node": ">=16"

@@ -1,6 +1,6 @@
 [package]
 name = "clawshell"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license-file = "LICENSE"
 homepage = "https://clawshell.org/"
@@ -35,7 +35,7 @@ rustls-native-certs = "0.8.3"
 sha2 = "0.11.0"
 uuid = { version = "1.23.1", features = ["v4"] }
 async-trait = "0.1.89"
-chrono = { version = "0.4.44", features = ["serde"] }
+chrono = { version = "0.4.46", features = ["serde"] }
 base64 = "0.22.1"
 urlencoding = "2.1.3"
 rand = "0.10.0"
