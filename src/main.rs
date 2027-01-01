@@ -610,21 +610,8 @@ fn print_migration_status(path: &str, status: &VersionGateStatus) {
     }
 }
 
-fn ensure_rustls_crypto_provider() -> Result<(), Box<dyn Error>> {
-    if rustls::crypto::CryptoProvider::get_default().is_some() {
-        return Ok(());
-    }
-
-    rustls::crypto::ring::default_provider()
-        .install_default()
-        .map_err(|_| std::io::Error::other("failed to install rustls ring CryptoProvider"))?;
-    Ok(())
-}
-
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    ensure_rustls_crypto_provider()?;
-
     let cli = Cli::parse();
 
     match cli.command {
