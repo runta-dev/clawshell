@@ -600,7 +600,10 @@ fn connect_and_login(
         )));
     }
 
-    let client_config = ClientConfig::builder()
+    let provider = rustls::crypto::aws_lc_rs::default_provider();
+    let client_config = ClientConfig::builder_with_provider(Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .map_err(|e| EmailServiceError::ClientSetup(format!("failed to configure TLS: {e}")))?
         .with_root_certificates(root_store)
         .with_no_client_auth();
 
